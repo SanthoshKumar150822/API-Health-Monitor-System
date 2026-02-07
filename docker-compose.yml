@@ -19,11 +19,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # Simple App Service
+  app:
+    image: psanthoshkumar150822/api-health-monitor:v1
+    container_name: myapp
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    restart: always
+
   # FastAPI Application
   api:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: psanthoshkumar150822/api-health-monitor:v1
     container_name: api_monitor_api
     ports:
       - "8000:8000"
@@ -32,27 +40,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - ./:/usr/src
-    working_dir: /usr/src
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
       PYTHONPATH: /usr/src
 
   # Background Worker
   worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: psanthoshkumar150822/api-health-monitor:v1
     container_name: api_monitor_worker
     env_file:
       - .env
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - ./:/usr/src
-    working_dir: /usr/src
     command: python -m app.worker.main
     environment:
       PYTHONPATH: /usr/src
