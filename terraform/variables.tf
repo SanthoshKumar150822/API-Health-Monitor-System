@@ -6,7 +6,7 @@ variable "alert_email" {
 variable "docker_image" {
   description = "Docker Hub image for FastAPI"
   type        = string
-  default     = "psanthoshkumar150822/api-health-monitor:v1"
+  default     = "psanthoshkumar150822/api-health-monitor:latest"
 }
 
 variable "instance_type" {

@@ -11,7 +11,7 @@ A production-ready system for monitoring HTTP/HTTPS endpoint availability and pe
 - Docker Ready - Fully containerized with Docker Compose
 - AWS Deployment - Infrastructure as Code with Terraform
 - Auto Documentation - Interactive Swagger/ReDoc API docs
-- Auto Scaling - AWS Auto Scaling Group with Load Balancer
+- Auto Scaling - AWS Auto Scaling Group with Load Balancer and CloudWatch alarms
 
 ---
 
@@ -260,7 +260,11 @@ docker-compose down -v
 
 ### Step 1: Build Docker Image
 ```bash
-docker build -t psanthoshkumar150822/api-health-monitor:v1 .
+# Build with latest tag
+docker build -t psanthoshkumar150822/api-health-monitor:latest .
+
+# Also tag with version for backup
+docker tag psanthoshkumar150822/api-health-monitor:latest psanthoshkumar150822/api-health-monitor:v1
 ```
 
 ### Step 2: Test Image Locally
@@ -288,6 +292,10 @@ docker login
 
 ### Step 4: Push to Docker Hub
 ```bash
+# Push latest tag (always use this)
+docker push psanthoshkumar150822/api-health-monitor:latest
+
+# Also push version tag for backup
 docker push psanthoshkumar150822/api-health-monitor:v1
 ```
 
@@ -364,7 +372,7 @@ cd terraform
 # Create tfvars file
 cat > terraform.tfvars << EOF
 alert_email       = "your-email@example.com"
-docker_image      = "psanthoshkumar150822/api-health-monitor:v1"
+docker_image      = "psanthoshkumar150822/api-health-monitor:latest"
 instance_type     = "t3.small"
 db_username       = "postgres"
 db_password       = "YourSecurePassword123!"
@@ -616,6 +624,32 @@ aws elbv2 describe-target-health --target-group-arn <arn>
 - Concurrent Checks: Worker processes monitors sequentially
 - Database: Indexes on `is_active`, `monitor_id`, `checked_at`
 - Scaling: Auto-scales based on CPU (70% threshold)
+
+## Auto Scaling Behavior
+
+**Normal Operation:** 1 instance runs when CPU < 70%
+
+**Scale UP:** CPU > 70% for 10 min → Launch 2nd instance → ALB distributes traffic
+
+**Scale DOWN:** CPU < 30% for 10 min → Terminate 2nd instance → Back to 1 instance
+
+**CloudWatch Alarms:** `high-cpu` (>70%) and `low-cpu` (<30%) trigger scaling
+
+**Instance Launch:** ASG → Install Docker → Pull `latest` image → Run container → Health check → Receive traffic
+
+## Docker Image Versioning
+
+**Using `latest` tag:** ASG always pulls newest version automatically
+
+```bash
+# Build and push
+docker build -t psanthoshkumar150822/api-health-monitor:latest .
+docker push psanthoshkumar150822/api-health-monitor:latest
+
+# Best practice: Also tag with version
+docker tag psanthoshkumar150822/api-health-monitor:latest psanthoshkumar150822/api-health-monitor:v2
+docker push psanthoshkumar150822/api-health-monitor:v2
+```
 
 ---
 

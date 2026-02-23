@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     WORKER_POLL_INTERVAL: int = 10
     APP_NAME: str = "API Health Monitor"
     APP_VERSION: str = "1.0.0"
+    
+    # Security
+    API_KEY: str = Field(default="", description="API Key for authentication")
+    
+    # AWS
+    AWS_REGION: str = Field(default="us-east-1")
+    SNS_TOPIC_ARN: str = Field(default="")
 
     class Config:
         env_file = ".env"

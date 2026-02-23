@@ -48,6 +48,30 @@ output "rds_sg_id" {
 }
 
 # =========================
+# Networking Outputs
+# =========================
+
+output "vpc_id" {
+  description = "VPC ID"
+  value       = module.networking.vpc_id
+}
+
+output "public_route_table_id" {
+  description = "Public Route Table ID"
+  value       = module.networking.public_route_table_id
+}
+
+output "private_route_table_id" {
+  description = "Private Route Table ID"
+  value       = module.networking.private_route_table_id
+}
+
+output "nat_gateway_id" {
+  description = "NAT Gateway ID"
+  value       = module.networking.nat_gateway_id
+}
+
+# =========================
 # Secrets Manager Output (optional)
 # =========================
 

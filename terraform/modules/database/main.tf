@@ -54,6 +54,7 @@ resource "aws_db_instance" "postgres" {
 
   multi_az                = true
   backup_retention_period = 7
+  storage_encrypted       = true
 
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [aws_security_group.rds_sg.id]

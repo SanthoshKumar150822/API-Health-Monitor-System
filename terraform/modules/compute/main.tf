@@ -163,3 +163,65 @@ resource "aws_autoscaling_group" "this" {
     propagate_at_launch = true
   }
 }
+
+# =========================
+# Auto Scaling Policies
+# =========================
+
+# Scale UP when CPU > 70%
+resource "aws_autoscaling_policy" "scale_up" {
+  name                   = "api-monitor-scale-up"
+  scaling_adjustment     = 1
+  adjustment_type        = "ChangeInCapacity"
+  cooldown               = 300
+  autoscaling_group_name = aws_autoscaling_group.this.name
+}
+
+# Scale DOWN when CPU < 30%
+resource "aws_autoscaling_policy" "scale_down" {
+  name                   = "api-monitor-scale-down"
+  scaling_adjustment     = -1
+  adjustment_type        = "ChangeInCapacity"
+  cooldown               = 300
+  autoscaling_group_name = aws_autoscaling_group.this.name
+}
+
+# =========================
+# CloudWatch Alarms
+# =========================
+
+# Alarm: High CPU (triggers scale up)
+resource "aws_cloudwatch_metric_alarm" "high_cpu" {
+  alarm_name          = "api-monitor-high-cpu"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 2
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 70
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.this.name
+  }
+
+  alarm_actions = [aws_autoscaling_policy.scale_up.arn]
+}
+
+# Alarm: Low CPU (triggers scale down)
+resource "aws_cloudwatch_metric_alarm" "low_cpu" {
+  alarm_name          = "api-monitor-low-cpu"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 2
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 30
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.this.name
+  }
+
+  alarm_actions = [aws_autoscaling_policy.scale_down.arn]
+}

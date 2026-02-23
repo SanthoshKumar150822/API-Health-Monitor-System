@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from typing import List
 from app.database.session import get_db
+from app.api.auth import verify_api_key
 from app.schemas.monitor import (
     MonitorCreate, 
     MonitorUpdate, 
@@ -9,12 +10,15 @@ from app.schemas.monitor import (
     MonitorStatusResponse
 )
 from app.services.monitor_service import MonitorService
+from app.main import limiter
 
 router = APIRouter(prefix="/monitors", tags=["monitors"])
 
 
-@router.post("/", response_model=MonitorResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=MonitorResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(verify_api_key)])
+@limiter.limit("10/minute")
 async def create_monitor(
+    request: Request,
     monitor: MonitorCreate,
     db: Session = Depends(get_db)
 ):
@@ -51,7 +55,7 @@ async def get_monitor(
     return monitor
 
 
-@router.put("/{monitor_id}", response_model=MonitorResponse)
+@router.put("/{monitor_id}", response_model=MonitorResponse, dependencies=[Depends(verify_api_key)])
 async def update_monitor(
     monitor_id: str,
     monitor_update: MonitorUpdate,
@@ -68,7 +72,7 @@ async def update_monitor(
     return monitor
 
 
-@router.delete("/{monitor_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{monitor_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_api_key)])
 async def delete_monitor(
     monitor_id: str,
     db: Session = Depends(get_db)
